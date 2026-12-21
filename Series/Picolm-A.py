@@ -8,6 +8,8 @@ Picolm-A: Talking 1.58-bit Ternary Conversational Demo
 - Interactive 3D Log-Space + Live Browser Chat (picolm_3d.html) using the SAME .npz
 """
 
+import utils.transport
+import utils.session
 import os
 import time
 import numpy as np
