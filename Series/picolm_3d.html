@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Picolm 3D Log-Space Explorer</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #0b0f19; color: #e2e8f0; font-family: system-ui, sans-serif; }
+  #hud { position: fixed; top: 16px; left: 16px; background: rgba(15, 23, 42, 0.85); padding: 12px 16px; border-radius: 10px; border: 1px solid #334155; pointer-events: none; }
+  #hud h2 { margin: 0 0 4px 0; font-size: 16px; color: #38bdf8; }
+  #hud p { margin: 0; font-size: 12px; color: #94a8f8; }
+  #tooltip { position: fixed; display: none; background: #1e293b; color: #f8fafc; padding: 6px 10px; border-radius: 6px; font-size: 12px; border: 1px solid #38bdf8; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h2>Picolm 3D Log-Space</h2>
+  <p>Showing 7 / 7 tokens</p>
+  <p>Drag to rotate • Scroll to zoom • Hover for token info</p>
+</div>
+<div id="tooltip"></div>
+<canvas id="c"></canvas>
+<script>
+const points = [{"word": "<PAD>", "id": 0, "log10": 0.301, "x": -0.3374, "y": 1.0, "z": 0.1266}, {"word": "vinayak", "id": 1, "log10": 0.4771, "x": -0.6028, "y": -0.1457, "z": -0.5595}, {"word": "is", "id": 2, "log10": 0.6021, "x": -0.5698, "y": -0.3888, "z": 0.2023}, {"word": "a", "id": 3, "log10": 0.699, "x": -0.0879, "y": -0.4256, "z": 0.5267}, {"word": "programmer", "id": 4, "log10": 0.7782, "x": 0.4716, "y": 0.0573, "z": 0.3199}, {"word": "jyoti", "id": 5, "log10": 0.8451, "x": 0.4516, "y": -0.1307, "z": -0.5908}, {"word": "sdm", "id": 6, "log10": 0.9031, "x": 0.6747, "y": 0.0335, "z": -0.0252}];
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const tip = document.getElementById('tooltip');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+let rotX = 0.4, rotY = 0.6, zoom = 260, dragging = false, lx = 0, ly = 0, mx = -1, my = -1;
+canvas.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  if (dragging) {
+    rotY += (e.clientX - lx) * 0.008;
+    rotX += (e.clientY - ly) * 0.008;
+    lx = e.clientX; ly = e.clientY;
+  }
+});
+canvas.addEventListener('wheel', e => { zoom = Math.max(80, Math.min(800, zoom - e.deltaY * 0.25)); });
+
+function draw() {
+  ctx.fillStyle = '#0b0f19';
+  ctx.fillRect(0, 0, W, H);
+  const cx = Math.cos(rotX), sx = Math.sin(rotX), cy = Math.cos(rotY), sy = Math.sin(rotY);
+
+  const proj = points.map(p => {
+    let x1 = p.x * cy - p.z * sy;
+    let z1 = p.x * sy + p.z * cy;
+    let y2 = p.y * cx - z1 * sx;
+    let z2 = p.y * sx + z1 * cx;
+    let scale = zoom / (3.0 + z2);
+    return { ...p, px: W / 2 + x1 * scale, py: H / 2 + y2 * scale, z: z2, r: Math.max(2, scale * 0.03) };
+  }).sort((a, b) => b.z - a.z);
+
+  let hovered = null;
+  for (const p of proj) {
+    const hue = 190 + (p.id / points.length) * 140;
+    ctx.fillStyle = `hsla(${hue}, 85%, 65%, 0.85)`;
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    if (Math.hypot(mx - p.px, my - p.py) < p.r + 5) hovered = p;
+  }
+
+  if (hovered) {
+    tip.style.display = 'block';
+    tip.style.left = (mx + 12) + 'px';
+    tip.style.top = (my + 12) + 'px';
+    tip.innerHTML = `<b>${hovered.word}</b> (id: ${hovered.id})<br>log10(id+2): ${hovered.log10}`;
+  } else {
+    tip.style.display = 'none';
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
